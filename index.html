@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FastAPI Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+
+        button {
+            padding: 10px 20px;
+            margin: 10px 5px;
+            cursor: pointer;
+        }
+
+        #response {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f4f4f4;
+            border-radius: 5px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>FastAPI SSE Demo</h1>
+
+    <button onclick="startStream()">Start Stream</button>
+    <button onclick="stopStream()">Stop Stream</button>
+
+    <div id="response"></div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+        let es = null;
+
+        function startStream() {
+            if (es) {
+                document.getElementById('response').textContent = 'Stream already running...';
+                return;
+            }
+
+            document.getElementById('response').textContent = 'Connecting...\n';
+            es = new EventSource(`${API_URL}/events`);
+
+            es.addEventListener("status", e => {
+                const data = JSON.parse(e.data);
+                document.getElementById('response').textContent += `[STATUS] ${JSON.stringify(data)}\n`;
+            });
+
+            es.addEventListener("progress", e => {
+                const data = JSON.parse(e.data);
+                document.getElementById('response').textContent += `[PROGRESS] ${data.completed}/${data.total}\n`;
+            });
+
+            es.addEventListener("done", e => {
+                const data = JSON.parse(e.data);
+                document.getElementById('response').textContent += `[DONE] ${JSON.stringify(data)}\n\n`;
+                document.getElementById('response').textContent += '=== FINAL CODE ===\n';
+                document.getElementById('response').textContent += JSON.stringify(data, null, 2);
+                es.close();
+                es = null;
+            });
+
+            es.addEventListener("error", e => {
+                document.getElementById('response').textContent += '[ERROR] Connection error\n';
+                es.close();
+                es = null;
+            });
+        }
+
+        function stopStream() {
+            if (es) {
+                es.close();
+                es = null;
+                document.getElementById('response').textContent += '\n[STOPPED] Stream closed by user\n';
+            }
+        }
+    </script>
+</body>
+
+</html>
